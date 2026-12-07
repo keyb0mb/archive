@@ -69,6 +69,29 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
       <label class="hsel">Title background <input type="color" id="h-color"></label><button class="hbtn" id="h-color0">Default colour</button></div></div>
   <nav aria-label="Sections" id="nav"></nav>
 </div></header>
+<script>
+/* Applied as soon as the header exists, so the saved title, colours, fonts and photo show without a flash of the defaults. */
+const FONTS=[['Arial','Arial,Helvetica,sans-serif'],['Helvetica','Helvetica,Arial,sans-serif'],['Verdana','Verdana,Geneva,sans-serif'],['Georgia','Georgia,serif'],['Times New Roman','"Times New Roman",Times,serif'],
+  ['Inter','Inter,Arial,sans-serif','Inter:wght@400;700'],['Nunito','Nunito,Arial,sans-serif','Nunito:wght@400;700'],['Lora','Lora,Georgia,serif','Lora:wght@400;700'],['Merriweather','Merriweather,Georgia,serif','Merriweather:wght@400;700'],
+  ['Playfair Display','"Playfair Display",Georgia,serif','Playfair+Display:wght@400;700'],['Source Serif 4','"Source Serif 4",Georgia,serif','Source+Serif+4:wght@400;700'],
+  ['Noto Sans KR (본고딕)','"Noto Sans KR",Arial,sans-serif','Noto+Sans+KR:wght@400;700'],['Noto Serif KR (본명조)','"Noto Serif KR",Georgia,serif','Noto+Serif+KR:wght@400;700'],
+  ['Nanum Gothic (나눔고딕)','"Nanum Gothic",Arial,sans-serif','Nanum+Gothic:wght@400;700'],['Nanum Myeongjo (나눔명조)','"Nanum Myeongjo",Georgia,serif','Nanum+Myeongjo:wght@400;700'],
+  ['Gowun Batang (고운바탕)','"Gowun Batang",Georgia,serif','Gowun+Batang:wght@400;700'],['Gowun Dodum (고운돋움)','"Gowun Dodum",Arial,sans-serif','Gowun+Dodum']];
+const fontOf=n=>FONTS.find(f=>f[0]===n)||FONTS[0];const loadedFonts=new Set();
+function useFont(n){const f=fontOf(n);if(f[2]&&!loadedFonts.has(f[2])){loadedFonts.add(f[2]);const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[2]+'&display=swap';document.head.appendChild(l)}return f[1]}
+const hexOk=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+function applyLook(s){const r=document.documentElement.style,hd=document.querySelector('header').style;r.setProperty('--body',useFont(s.font));r.setProperty('--head',useFont(s.hfont));
+  if(hexOk(s.hcolor)){const n=parseInt(s.hcolor.slice(1),16),L=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;hd.setProperty('--hbg',s.hcolor);
+    hd.setProperty('--hfg',L>0.6?'#24170f':'#ffffff');hd.setProperty('--hfg2',L>0.6?'#5a4334':'color-mix(in srgb,#fff 82%,'+s.hcolor+')')}
+  else for(const v of ['--hbg','--hfg','--hfg2'])hd.removeProperty(v)}
+(()=>{try{const e=JSON.parse(document.getElementById('published').textContent||'{}');let s=e.site;
+  if(!s&&location.protocol==='file:'){try{const j=JSON.parse(localStorage.getItem('journal.v2')||'{}');const d=(j.site||[]).find(x=>x.id==='settings');s=d&&d.pub}catch(x){}}
+  if(!s)return;const T=document.getElementById('site-title'),U=document.getElementById('site-sub');
+  if(s.title){T.textContent=s.title;document.title=s.title}if(typeof s.subtitle==='string')U.textContent=s.subtitle;
+  applyLook({font:s.font||'Arial',hfont:s.hfont||'Arial',hcolor:s.hcolor||''});
+  const c=s.cover;const u=typeof c==='string'?(/^data:image\/(png|jpeg|webp|gif);base64,/.test(c)?c:/^[A-Za-z0-9_-]+$/.test(c)&&!c.startsWith('L_')?'/_blob/'+c:''):'';
+  if(u){const hd=document.querySelector('header');hd.classList.add('has-cover');hd.style.setProperty('--cover','url("'+u+'")')}}catch(x){}})();
+</script>
 <div class="proof" id="proof" hidden><div class="wrap">
   <span><b>Edit page</b> — nothing here is visible on the real page until you approve it. <span id="pending" class="mute"></span> <span id="pubstate" class="mute"></span></span>
   <span class="tools"><button class="btn ghost danger" id="discard-all">Discard all changes</button><button class="btn" id="pub-now" hidden>Update public page</button><button class="btn pri" id="approve-all">Approve all changes</button></span>
@@ -274,19 +297,6 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth(
 const asDate=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?new Date(y,m-1,d||1):null};
 const fmt=(s,o={year:'numeric',month:'short',day:'numeric'})=>{const d=asDate(s);return d?d.toLocaleDateString(undefined,o):''};
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
-const FONTS=[['Arial','Arial,Helvetica,sans-serif'],['Helvetica','Helvetica,Arial,sans-serif'],['Verdana','Verdana,Geneva,sans-serif'],['Georgia','Georgia,serif'],['Times New Roman','"Times New Roman",Times,serif'],
-  ['Inter','Inter,Arial,sans-serif','Inter:wght@400;700'],['Nunito','Nunito,Arial,sans-serif','Nunito:wght@400;700'],['Lora','Lora,Georgia,serif','Lora:wght@400;700'],['Merriweather','Merriweather,Georgia,serif','Merriweather:wght@400;700'],
-  ['Playfair Display','"Playfair Display",Georgia,serif','Playfair+Display:wght@400;700'],['Source Serif 4','"Source Serif 4",Georgia,serif','Source+Serif+4:wght@400;700'],
-  ['Noto Sans KR (본고딕)','"Noto Sans KR",Arial,sans-serif','Noto+Sans+KR:wght@400;700'],['Noto Serif KR (본명조)','"Noto Serif KR",Georgia,serif','Noto+Serif+KR:wght@400;700'],
-  ['Nanum Gothic (나눔고딕)','"Nanum Gothic",Arial,sans-serif','Nanum+Gothic:wght@400;700'],['Nanum Myeongjo (나눔명조)','"Nanum Myeongjo",Georgia,serif','Nanum+Myeongjo:wght@400;700'],
-  ['Gowun Batang (고운바탕)','"Gowun Batang",Georgia,serif','Gowun+Batang:wght@400;700'],['Gowun Dodum (고운돋움)','"Gowun Dodum",Arial,sans-serif','Gowun+Dodum']];
-const fontOf=n=>FONTS.find(f=>f[0]===n)||FONTS[0];const loadedFonts=new Set();
-function useFont(n){const f=fontOf(n);if(f[2]&&!loadedFonts.has(f[2])){loadedFonts.add(f[2]);const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[2]+'&display=swap';document.head.appendChild(l)}return f[1]}
-const hexOk=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
-function applyLook(s){const r=document.documentElement.style,hd=$('header').style;r.setProperty('--body',useFont(s.font));r.setProperty('--head',useFont(s.hfont));
-  if(hexOk(s.hcolor)){const n=parseInt(s.hcolor.slice(1),16),L=(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255;hd.setProperty('--hbg',s.hcolor);
-    hd.setProperty('--hfg',L>0.6?'#24170f':'#ffffff');hd.setProperty('--hfg2',L>0.6?'#5a4334':'color-mix(in srgb,#fff 82%,'+s.hcolor+')')}
-  else for(const v of ['--hbg','--hfg','--hfg2'])hd.removeProperty(v)}
 const MARK='<scr'+'ipt type="application/json" id="published">';
 const EMB=(()=>{try{const j=JSON.parse(document.getElementById('published').textContent||'{}');return j&&typeof j==='object'?j:{}}catch(e){return {}}})();
 const onOwnComputer=location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
